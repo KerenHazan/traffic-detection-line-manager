@@ -32,8 +32,11 @@ def create_app(
         raise ValueError("API delay must be a finite non-negative number")
 
     app = FastAPI(title="Traffic Detection Line Manager")
+    default_database_path = Path(
+        os.getenv("TRAFFIC_DATABASE_PATH", str(PROJECT_ROOT / "data" / "lines.sqlite3"))
+    )
     app.state.line_service = LineService(
-        LineRepository(database_path or PROJECT_ROOT / "data" / "lines.sqlite3")
+        LineRepository(database_path or default_database_path)
     )
     app.add_middleware(
         TrustedHostMiddleware,

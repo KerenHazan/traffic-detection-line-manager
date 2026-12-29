@@ -32,10 +32,12 @@ The image is replaceable at `app/static/images/intersection.jpg`. Use a 4:3 imag
 ## Tests
 
 ```powershell
+python -m pip install -r requirements-test.txt
+python -m playwright install chromium
 python -m pytest -q
 ```
 
-The tests cover CRUD, persistence, validation, the five-second delay, loopback-only access, accepted hosts, response security headers, and oversized requests.
+The tests cover backend CRUD, persistence, validation, the five-second delay, loopback-only access, accepted hosts, response security headers, and oversized requests. Playwright browser tests cover frontend validation, CRUD and persistence, API failure and retry behavior, and mobile layout. They start an isolated server with a temporary SQLite database and do not modify the local application data.
 
 ## Structure
 
@@ -43,8 +45,11 @@ The tests cover CRUD, persistence, validation, the five-second delay, loopback-o
 - `app/services.py` — line-management operations.
 - `app/repositories.py` — SQLite persistence.
 - `app/schemas.py` — request and response validation.
-- `app/static/` — responsive English frontend and replaceable intersection image.
-- `tests/` — API and security behavior tests.
+- `app/static/api.js` — frontend REST client and API error handling.
+- `app/static/map-view.js` — SVG drawing, endpoint rendering, and map coordinate handling.
+- `app/static/app.js` — frontend state and interaction orchestration.
+- `app/static/` — responsive English interface and replaceable intersection image.
+- `tests/` — backend API/security tests and Playwright frontend tests.
 
 ## Image credit
 
