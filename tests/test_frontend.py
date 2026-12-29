@@ -152,6 +152,15 @@ def test_line_workflow_validates_persists_edits_and_deletes(
 ):
     page.goto(app_server.base_url)
     wait_for_lines(page)
+    page.wait_for_function(
+        "() => document.querySelector('#intersection-image').complete"
+    )
+    image_size = page.locator("#intersection-image").evaluate(
+        "(image) => ({ width: image.naturalWidth, height: image.naturalHeight })"
+    )
+    assert image_size["width"] > 0
+    assert image_size["height"] > 0
+    assert abs(image_size["width"] / image_size["height"] - 4 / 3) < 0.002
 
     bounds = page.locator("#line-layer").bounding_box()
     assert bounds is not None

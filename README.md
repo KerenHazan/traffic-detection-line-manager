@@ -53,4 +53,4 @@ The tests cover backend CRUD, persistence, validation, the five-second delay, lo
 
 ## Image credit
 
-“Shinjuku Police Station intersection” by Yuet Man Lee (Wikimedia Commons user Yue), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source: <https://commons.wikimedia.org/wiki/File:Shinjuku_Police_Station_intersection.jpg>.
+“Intersection 4way overview.jpg” by Jeremy Kemp, released into the public domain by its author. Source: <https://commons.wikimedia.org/wiki/File:Intersection_4way_overview.jpg>. The image is center-cropped to match the app's 4:3 map.
