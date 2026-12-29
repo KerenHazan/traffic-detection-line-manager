@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101b2c" />
+    <title>ניהול קווי זיהוי תנועה</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="דף הבית">
+        <span class="brand-mark" aria-hidden="true">↗</span>
+        <span><strong>Traffic Vision</strong><small>ניהול אזורי זיהוי</small></span>
+      </a>
+      <span class="connection"><span class="connection-dot"></span> סביבת תצורה</span>
+    </header>
+
+    <main class="app-shell">
+      <section class="workspace panel" aria-labelledby="workspace-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">מפת הצומת</p>
+            <h1 id="workspace-title">קווי זיהוי תנועה</h1>
+            <p class="subheading">סמני שתי נקודות על התמונה כדי להגדיר קו חדש.</p>
+          </div>
+          <button id="new-line-button" class="button button-primary" type="button">
+            <span aria-hidden="true">＋</span> קו חדש
+          </button>
+        </div>
+
+        <div class="map-toolbar">
+          <span class="map-status"><span class="status-dot"></span><span id="map-status">טוען קווים שמורים…</span></span>
+          <span class="map-hint">לחצי על התמונה פעמיים כדי לסמן קו</span>
+        </div>
+
+        <div id="map-stage" class="map-stage" aria-label="תמונת צומת. לחצי פעמיים כדי לסמן קו זיהוי.">
+          <img id="intersection-image" src="/images/intersection.jpg" alt="צילום של צומת עירוני עם כבישים ומעברי חציה" />
+          <svg id="line-layer" viewBox="0 0 1000 750" role="img" aria-label="קווי זיהוי על גבי הצומת">
+            <defs>
+              <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+                <path d="M0,0 L8,4 L0,8 Z" />
+              </marker>
+              <marker id="arrow-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto-start-reverse" markerUnits="strokeWidth">
+                <path d="M0,0 L8,4 L0,8 Z" />
+              </marker>
+            </defs>
+            <g id="draw-preview" class="draw-preview"></g>
+            <g id="saved-lines"></g>
+          </svg>
+          <div id="map-loading" class="map-loading" role="status" aria-live="polite">
+            <span class="spinner"></span><span>מתחבר לשרת… אפשר להתחיל לסמן</span>
+          </div>
+        </div>
+        <div class="map-legend">
+          <span><i class="legend-line"></i> קו זיהוי</span>
+          <span><i class="legend-arrow">→</i> כיוון נסיעה</span>
+          <span class="legend-note">אפשר לגרור נקודה בקו קיים כדי לשנות את מיקומה</span>
+        </div>
+      </section>
+
+      <aside class="sidebar">
+        <section class="panel editor-panel" aria-labelledby="editor-title">
+          <div class="panel-title-row">
+            <div>
+              <p class="eyebrow">פרטי קו</p>
+              <h2 id="editor-title">הוספת קו חדש</h2>
+            </div>
+            <span id="edit-badge" class="edit-badge">חדש</span>
+          </div>
+
+          <p id="form-hint" class="form-hint">בחרי שתי נקודות על התמונה כדי להתחיל.</p>
+          <form id="line-form" novalidate>
+            <label for="line-name">שם הקו</label>
+            <input id="line-name" name="name" type="text" maxlength="60" placeholder="לדוגמה: נתיב צפונה" autocomplete="off" required />
+
+            <label for="line-direction">כיוון זיהוי</label>
+            <select id="line-direction" name="direction">
+              <option value="forward">קדימה — מנקודה 1 לנקודה 2</option>
+              <option value="backward">אחורה — מנקודה 2 לנקודה 1</option>
+              <option value="both">דו־כיווני</option>
+            </select>
+
+            <div class="points-summary">
+              <span><i class="point-chip point-start">1</i> נקודת התחלה</span>
+              <span><i class="point-chip point-end">2</i> נקודת סיום</span>
+            </div>
+            <div id="form-error" class="form-error" role="alert" aria-live="assertive"></div>
+            <button id="save-button" class="button button-primary button-wide" type="submit" disabled>שמירת קו</button>
+            <button id="cancel-button" class="button button-quiet button-wide hidden" type="button">ביטול עריכה</button>
+          </form>
+        </section>
+
+        <section class="panel lines-panel" aria-labelledby="lines-title">
+          <div class="panel-title-row">
+            <div>
+              <p class="eyebrow">תצורת הצומת</p>
+              <h2 id="lines-title">קווים שמורים</h2>
+            </div>
+            <span id="line-count" class="count-badge">0</span>
+          </div>
+          <p id="lines-loading" class="list-message"><span class="spinner spinner-small"></span> טוען מהרשת, זה עשוי לקחת כמה שניות…</p>
+          <ul id="line-list" class="line-list" aria-live="polite"></ul>
+          <div id="empty-state" class="empty-state hidden">
+            <span class="empty-icon" aria-hidden="true">⌁</span>
+            <strong id="empty-title">עדיין אין קווים</strong>
+            <span id="empty-description">סמני שתי נקודות על התמונה כדי ליצור את הראשון.</span>
+            <button id="retry-load" class="button button-quiet hidden" type="button">ניסיון טעינה מחדש</button>
+          </div>
+        </section>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </aside>
+    </main>
+    <footer>הנתונים נשמרים מקומית וזמינים גם לאחר רענון הדף.</footer>
+  </body>
+</html>
