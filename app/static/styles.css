@@ -175,7 +175,7 @@ select { cursor: pointer; }
 .form-error:not(:empty) { min-height: 16px; }
 
 .line-list { display: grid; gap: 7px; margin: 15px 0 0; padding: 0; list-style: none; }
-.line-card { width: 100%; padding: 10px; display: flex; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 9px; background: #101c2b; text-align: right; cursor: pointer; transition: background .15s, border-color .15s; }
+.line-card { width: 100%; padding: 10px; display: flex; align-items: center; gap: 9px; border: 1px solid transparent; border-radius: 9px; background: #101c2b; text-align: left; cursor: pointer; transition: background .15s, border-color .15s; }
 .line-card:hover { background: #17263a; }
 .line-card.is-selected { border-color: rgba(91, 225, 189, .46); background: #142b32; }
 .line-symbol { width: 29px; height: 29px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; background: #233246; color: var(--accent); font-size: 16px; }

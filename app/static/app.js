@@ -46,19 +46,19 @@ const api = {
         headers: { "Content-Type": "application/json", ...options.headers },
       });
     } catch {
-      throw new Error("לא ניתן להתחבר לשרת. בדקי שהשרת פעיל ונסי שוב.");
+      throw new Error("Unable to connect to the server. Check that it is running and try again.");
     }
 
     if (!response.ok) {
       let message;
       if (response.status === 404) {
-        message = "הקו לא נמצא. רענני את הרשימה ונסי שוב.";
+        message = "The line was not found. Refresh the list and try again.";
       } else {
-        message = "הבקשה נכשלה. נסי שוב.";
+        message = "The request failed. Please try again.";
         try {
           const body = await response.json();
           if (typeof body.detail === "string") message = body.detail;
-          else if (Array.isArray(body.detail)) message = "הנתונים אינם תקינים. בדקי את שם הקו, הכיוון ומיקום הנקודות.";
+          else if (Array.isArray(body.detail)) message = "The submitted details are invalid. Check the name, direction, and point locations.";
         } catch {
           // Keep the clear fallback for responses without a JSON error body.
         }
@@ -130,7 +130,7 @@ function drawLine(line, selected) {
         cy: point.y,
         r: 13,
         fill: "transparent",
-        "aria-label": `גרירת נקודה ${number}`,
+        "aria-label": `Drag endpoint ${number}`,
       }));
     }
   }
@@ -169,7 +169,7 @@ function renderPreview() {
 }
 
 function directionLabel(direction) {
-  return { forward: "קדימה", backward: "אחורה", both: "דו־כיווני" }[direction] || direction;
+  return { forward: "Forward", backward: "Backward", both: "Both directions" }[direction] || direction;
 }
 
 function render() {
@@ -206,8 +206,8 @@ function render() {
     remove.type = "button";
     remove.className = "delete-button";
     remove.textContent = "×";
-    remove.title = `מחיקת ${line.name}`;
-    remove.setAttribute("aria-label", `מחיקת ${line.name}`);
+    remove.title = `Delete ${line.name}`;
+    remove.setAttribute("aria-label", `Delete ${line.name}`);
     remove.disabled = state.mutationInFlight;
     remove.addEventListener("click", async (event) => {
       event.stopPropagation();
@@ -218,15 +218,15 @@ function render() {
   }));
   elements.count.textContent = String(state.lines.length);
   elements.empty.classList.toggle("hidden", state.lines.length > 0 || state.loading);
-  elements.emptyTitle.textContent = state.loadFailed ? "טעינת הקווים נכשלה" : "עדיין אין קווים";
+  elements.emptyTitle.textContent = state.loadFailed ? "Could not load lines" : "No lines yet";
   elements.emptyDescription.textContent = state.loadFailed
-    ? "בדקי את החיבור לשרת ונסי לטעון שוב."
-    : "סמני שתי נקודות על התמונה כדי ליצור את הראשון.";
+    ? "Check the server connection and try loading again."
+    : "Select two points on the image to create the first line.";
   elements.retryLoad.classList.toggle("hidden", !state.loadFailed);
   elements.listLoading.classList.toggle("hidden", !state.loading);
   elements.mapLoading.classList.toggle("is-hidden", !state.loading);
   elements.save.disabled = state.mutationInFlight || !isFormReady();
-  elements.save.textContent = state.mutationInFlight ? "שומרת…" : state.selectedId ? "שמירת שינויים" : "שמירת קו";
+  elements.save.textContent = state.mutationInFlight ? "Saving…" : state.selectedId ? "Save changes" : "Save line";
   renderPreview();
 }
 
@@ -247,10 +247,10 @@ async function loadLines() {
     const lines = await api.list();
     if (requestVersion === state.version) state.lines = lines;
     state.loadFailed = false;
-    refreshStatus("הקווים מסונכרנים");
+    refreshStatus("Lines are up to date");
   } catch (error) {
     state.loadFailed = true;
-    refreshStatus("לא ניתן לטעון קווים", true);
+    refreshStatus("Could not load lines", true);
     showToast(error.message, true);
   } finally {
     state.loading = false;
@@ -265,11 +265,11 @@ function beginNewLine() {
   elements.form.reset();
   elements.direction.value = "forward";
   elements.formError.textContent = "";
-  elements.editorTitle.textContent = "הוספת קו חדש";
-  elements.editBadge.textContent = "חדש";
-  elements.formHint.textContent = "בחרי שתי נקודות על התמונה כדי להתחיל.";
+  elements.editorTitle.textContent = "New detection line";
+  elements.editBadge.textContent = "New";
+  elements.formHint.textContent = "Select two points on the image to get started.";
   elements.cancel.classList.add("hidden");
-  refreshStatus(state.loading ? "טוען קווים שמורים" : "סמני שתי נקודות על התמונה");
+  refreshStatus(state.loading ? "Loading saved lines" : "Select two points on the image");
   render();
 }
 
@@ -282,11 +282,11 @@ function selectLine(lineId) {
   elements.name.value = line.name;
   elements.direction.value = line.direction;
   elements.formError.textContent = "";
-  elements.editorTitle.textContent = "עריכת קו";
+  elements.editorTitle.textContent = "Edit detection line";
   elements.editBadge.textContent = `#${line.id}`;
-  elements.formHint.textContent = "אפשר לעדכן פרטים או לגרור נקודה בתמונה.";
+  elements.formHint.textContent = "Update the details or drag an endpoint on the image.";
   elements.cancel.classList.remove("hidden");
-  refreshStatus(`נבחר: ${line.name}`);
+  refreshStatus(`Selected: ${line.name}`);
   render();
 }
 
@@ -297,9 +297,9 @@ function setDraftPoint(point) {
   state.draft.push(point);
   elements.formError.textContent = "";
   elements.formHint.textContent = state.draft.length === 1
-    ? "נקודה 1 סומנה. סמני עכשיו נקודת סיום."
-    : "שתי הנקודות סומנו. תני לקו שם ובחרי כיוון.";
-  refreshStatus(state.draft.length === 1 ? "סמני נקודה שנייה" : "הקו מוכן לשמירה");
+    ? "Point 1 marked. Select the end point."
+    : "Both points are marked. Name the line and choose a direction.";
+  refreshStatus(state.draft.length === 1 ? "Select the second point" : "Line ready to save");
   render();
 }
 
@@ -345,16 +345,16 @@ elements.form.addEventListener("submit", async (event) => {
   elements.formError.textContent = "";
   const name = elements.name.value.trim();
   if (!name) {
-    showError("יש להזין שם לקו.");
+    showError("Enter a name for the line.");
     elements.name.focus();
     return;
   }
   if (state.draft.length !== 2) {
-    showError("יש לסמן שתי נקודות על התמונה.");
+    showError("Select two points on the image.");
     return;
   }
   if (state.draft[0].x === state.draft[1].x && state.draft[0].y === state.draft[1].y) {
-    showError("נקודות ההתחלה והסיום צריכות להיות שונות.");
+    showError("The start and end points must be different.");
     return;
   }
 
@@ -367,7 +367,7 @@ elements.form.addEventListener("submit", async (event) => {
   const editingId = state.selectedId;
   const submittedRevision = state.editorRevision;
   state.mutationInFlight = true;
-  refreshStatus(editingId ? "שומרת שינויים…" : "שומרת קו…");
+  refreshStatus(editingId ? "Saving changes…" : "Saving line…");
   render();
   try {
     const saved = editingId ? await api.update(editingId, payload) : await api.create(payload);
@@ -380,13 +380,13 @@ elements.form.addEventListener("submit", async (event) => {
       state.draft = [saved.start, saved.end].map((point) => ({ ...point }));
       elements.name.value = saved.name;
       elements.direction.value = saved.direction;
-      elements.editorTitle.textContent = "עריכת קו";
+      elements.editorTitle.textContent = "Edit detection line";
       elements.editBadge.textContent = `#${saved.id}`;
-      elements.formHint.textContent = "הקו נשמר. אפשר להמשיך לערוך או לבחור קו אחר.";
+      elements.formHint.textContent = "Line saved. Continue editing or select another line.";
       elements.cancel.classList.remove("hidden");
     }
-    refreshStatus("השינויים נשמרו");
-    showToast(editingId ? "השינויים נשמרו בהצלחה" : "הקו נוסף בהצלחה");
+    refreshStatus("Changes saved");
+    showToast(editingId ? "Changes saved successfully" : "Line added successfully");
   } catch (error) {
     showError(error.message);
     showToast(error.message, true);
@@ -398,20 +398,20 @@ elements.form.addEventListener("submit", async (event) => {
 
 async function deleteLine(line) {
   if (state.mutationInFlight) return;
-  if (!window.confirm(`למחוק את הקו "${line.name}"?`)) return;
+  if (!window.confirm(`Delete the line "${line.name}"?`)) return;
   state.mutationInFlight = true;
-  refreshStatus("מוחקת קו…");
+  refreshStatus("Deleting line…");
   render();
   try {
     await api.delete(line.id);
     state.version += 1;
     state.lines = state.lines.filter((candidate) => candidate.id !== line.id);
     if (state.selectedId === line.id) beginNewLine();
-    refreshStatus("הקו נמחק");
-    showToast("הקו נמחק בהצלחה");
+    refreshStatus("Line deleted");
+    showToast("Line deleted successfully");
   } catch (error) {
     showToast(error.message, true);
-    refreshStatus("המחיקה נכשלה", true);
+    refreshStatus("Could not delete the line", true);
   } finally {
     state.mutationInFlight = false;
     render();
