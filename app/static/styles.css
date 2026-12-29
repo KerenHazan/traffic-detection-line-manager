@@ -1,6 +1,6 @@
 :root {
   color-scheme: dark;
-  font-family: "Heebo", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Arial, sans-serif;
   color: #e9eef6;
   background: #0b1422;
   font-synthesis: none;
@@ -211,6 +211,7 @@ footer { padding: 10px 16px 24px; color: #65758a; text-align: center; font-size:
   .map-hint { display: none; }
 }
 @media (max-width: 420px) {
+  .connection { display: none; }
   .section-heading { align-items: flex-start; }
   .section-heading .button { min-height: 35px; padding: 0 10px; white-space: nowrap; }
   .workspace { padding: 14px; }

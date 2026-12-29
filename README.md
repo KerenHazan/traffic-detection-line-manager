@@ -1,6 +1,6 @@
 # Traffic Detection Line Manager
 
-A small web app for drawing and managing vehicle-detection lines over a traffic-intersection photo.
+A responsive web app for drawing and managing vehicle-detection lines on a traffic-intersection image.
 
 ## Run locally (Windows PowerShell)
 
@@ -10,10 +10,24 @@ Python 3.10 or newer is required.
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open <http://127.0.0.1:8000>. The REST API is served from the same origin under `/api/lines`; every API request waits five seconds by default. Detection lines are stored in `data/lines.sqlite3` and survive page refreshes and server restarts.
+Open <http://127.0.0.1:8000>.
+
+## MVP security scope
+
+This submission is a **local, single-user MVP**, not a public multi-user service. The server only accepts loopback client addresses and the `127.0.0.1` or `localhost` Host header. Do not bind it to `0.0.0.0`, put it behind a public reverse proxy, or expose the port to the internet. The loopback check is not a substitute for authentication if the app is later deployed publicly.
+
+The app also validates request data on the server, uses parameterized SQLite queries, rejects declared request bodies larger than 64 KiB, adds a restrictive Content Security Policy and other browser security headers, and marks API responses as non-cacheable. No credentials or deployment secrets are needed or stored in the repository. SQLite data is local and is excluded from Git.
+
+The API has no user authentication or per-user access control. Other processes and users on the same computer can access the local service. Before any shared or internet-facing deployment, add authentication and authorization, move to a production database with protected storage, configure HTTPS and rate limits, and review the deployment configuration.
+
+## API and storage
+
+The REST API is served from the same origin under `/api/lines`; every API request waits five seconds by default to simulate network latency. For local development, override the delay with `TRAFFIC_API_DELAY_SECONDS`. Data is stored in `data/lines.sqlite3` and survives refreshes and server restarts.
+
+The image is replaceable at `app/static/images/intersection.jpg`. Use a 4:3 image; line coordinates are normalized to its bounds.
 
 ## Tests
 
@@ -21,7 +35,7 @@ Open <http://127.0.0.1:8000>. The REST API is served from the same origin under 
 python -m pytest -q
 ```
 
-The API delay can be changed for local development with `TRAFFIC_API_DELAY_SECONDS`. The automated suite checks CRUD, persistence, validation, missing IDs, and the five-second default delay.
+The tests cover CRUD, persistence, validation, the five-second delay, loopback-only access, accepted hosts, response security headers, and oversized requests.
 
 ## Structure
 
@@ -29,10 +43,8 @@ The API delay can be changed for local development with `TRAFFIC_API_DELAY_SECON
 - `app/services.py` — line-management operations.
 - `app/repositories.py` — SQLite persistence.
 - `app/schemas.py` — request and response validation.
-- `app/static/` — responsive frontend and replaceable intersection image.
-- `tests/` — focused API tests.
-
-The image is displayed at a 4:3 aspect ratio. To replace it, overwrite `app/static/images/intersection.jpg` with another 4:3 image; the saved line coordinates are normalized to the image bounds.
+- `app/static/` — responsive English frontend and replaceable intersection image.
+- `tests/` — API and security behavior tests.
 
 ## Image credit
 

@@ -22,7 +22,11 @@ def create_line(line: LineCreate, request: Request):
 
 
 @router.put("/{line_id}", response_model=DetectionLine)
-def update_line(line_id: int, line: LineUpdate, request: Request):
+def update_line(
+    line_id: int,
+    line: LineUpdate,
+    request: Request,
+):
     try:
         return _service(request).update_line(line_id, line)
     except LineNotFoundError:
