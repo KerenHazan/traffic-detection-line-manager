@@ -32,6 +32,7 @@
 
         <div class="map-toolbar">
           <span class="map-status"><span class="status-dot"></span><span id="map-status">Loading saved lines…</span></span>
+          <button id="retry-load" class="button button-quiet button-small hidden" type="button">Retry loading</button>
           <span class="map-hint">Click the image twice to mark a line</span>
         </div>
 
@@ -51,6 +52,9 @@
           </svg>
           <div id="map-loading" class="map-loading" role="status" aria-live="polite">
             <span class="spinner"></span><span>Connecting to the server… You can start drawing</span>
+          </div>
+          <div id="map-error" class="map-error hidden" role="alert">
+            The intersection image could not be loaded. Check the image file and refresh the page.
           </div>
         </div>
         <div class="map-legend">
@@ -73,7 +77,7 @@
           <p id="form-hint" class="form-hint">Select two points on the image to get started.</p>
           <form id="line-form" novalidate>
             <label for="line-name">Line name</label>
-            <input id="line-name" name="name" type="text" maxlength="60" placeholder="e.g., Northbound lane" autocomplete="off" required />
+            <input id="line-name" name="name" type="text" maxlength="60" placeholder="e.g., Northbound lane" autocomplete="off" aria-describedby="form-hint form-error" required />
 
             <label for="line-direction">Detection direction</label>
             <select id="line-direction" name="direction">
@@ -106,7 +110,6 @@
             <span class="empty-icon" aria-hidden="true">⌁</span>
             <strong id="empty-title">No lines yet</strong>
             <span id="empty-description">Select two points on the image to create the first line.</span>
-            <button id="retry-load" class="button button-quiet hidden" type="button">Try loading again</button>
           </div>
         </section>
         <div id="toast" class="toast" role="status" aria-live="polite"></div>

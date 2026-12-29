@@ -8,10 +8,19 @@ const state = {
   editorRevision: 0,
   loading: true,
   loadFailed: false,
+  imageReady: false,
+  imageFailed: false,
 };
+
+const SVG_WIDTH = 1000;
+const SVG_HEIGHT = 750;
+const MIN_ENDPOINT_DISTANCE = 14;
+const POINTS_OVERLAP_ERROR = "The start and end points are too close together. Choose a different end point.";
 
 const elements = {
   stage: document.querySelector("#map-stage"),
+  image: document.querySelector("#intersection-image"),
+  imageError: document.querySelector("#map-error"),
   svg: document.querySelector("#line-layer"),
   savedLines: document.querySelector("#saved-lines"),
   preview: document.querySelector("#draw-preview"),
@@ -94,7 +103,7 @@ function pointFromEvent(event) {
 }
 
 function svgPoint(point) {
-  return { x: point.x * 1000, y: point.y * 750 };
+  return { x: point.x * SVG_WIDTH, y: point.y * SVG_HEIGHT };
 }
 
 function makeSvgElement(name, attributes = {}) {
@@ -160,11 +169,21 @@ function renderPreview() {
   elements.preview.replaceChildren();
   if (state.selectedId || !state.draft.length) return;
   const first = svgPoint(state.draft[0]);
-  elements.preview.append(makeSvgElement("circle", { cx: first.x, cy: first.y, r: 8 }));
+  elements.preview.append(makeSvgElement("circle", {
+    class: "draft-point-start",
+    cx: first.x,
+    cy: first.y,
+    r: 8,
+  }));
   if (state.draft.length === 2) {
     const second = svgPoint(state.draft[1]);
     elements.preview.prepend(makeSvgElement("line", { x1: first.x, y1: first.y, x2: second.x, y2: second.y }));
-    elements.preview.append(makeSvgElement("circle", { cx: second.x, cy: second.y, r: 8 }));
+    elements.preview.append(makeSvgElement("circle", {
+      class: "draft-point-end",
+      cx: second.x,
+      cy: second.y,
+      r: 8,
+    }));
   }
 }
 
@@ -223,17 +242,46 @@ function render() {
     ? "Check the server connection and try loading again."
     : "Select two points on the image to create the first line.";
   elements.retryLoad.classList.toggle("hidden", !state.loadFailed);
+  elements.retryLoad.disabled = state.loading;
+  elements.retryLoad.textContent = state.loading ? "Retrying…" : "Retry loading";
   elements.listLoading.classList.toggle("hidden", !state.loading);
   elements.mapLoading.classList.toggle("is-hidden", !state.loading);
-  elements.save.disabled = state.mutationInFlight || !isFormReady();
+  elements.imageError.classList.toggle("hidden", !state.imageFailed);
+  elements.save.disabled = state.mutationInFlight || !state.imageReady || !isFormReady();
   elements.save.textContent = state.mutationInFlight ? "Saving…" : state.selectedId ? "Save changes" : "Save line";
   renderPreview();
 }
 
 function isFormReady() {
-  return state.draft.length === 2
-    && elements.name.value.trim().length > 0
-    && (state.draft[0].x !== state.draft[1].x || state.draft[0].y !== state.draft[1].y);
+  if (state.draft.length !== 2) return false;
+  const dx = (state.draft[0].x - state.draft[1].x) * SVG_WIDTH;
+  const dy = (state.draft[0].y - state.draft[1].y) * SVG_HEIGHT;
+  if (Math.hypot(dx, dy) >= MIN_ENDPOINT_DISTANCE) return true;
+
+  const savedLine = state.lines.find((line) => line.id === state.selectedId);
+  return savedLine !== undefined
+    && Math.abs(state.draft[0].x - savedLine.start.x) < 1e-6
+    && Math.abs(state.draft[0].y - savedLine.start.y) < 1e-6
+    && Math.abs(state.draft[1].x - savedLine.end.x) < 1e-6
+    && Math.abs(state.draft[1].y - savedLine.end.y) < 1e-6;
+}
+
+function updatePointFeedback() {
+  if (state.draft.length === 2 && !isFormReady()) {
+    showError(POINTS_OVERLAP_ERROR);
+    elements.formHint.textContent = "The points overlap or are too close. Move point 2 farther away.";
+    refreshStatus("Choose a different end point", true);
+    return false;
+  }
+
+  if (elements.formError.textContent === POINTS_OVERLAP_ERROR) {
+    elements.formError.textContent = "";
+    elements.formHint.textContent = state.selectedId
+      ? "Endpoint updated. Save changes to apply the new position."
+      : "Both points are marked. Name the line and choose a direction.";
+    refreshStatus("Line ready to save");
+  }
+  return true;
 }
 
 function refreshStatus(text, isError = false) {
@@ -258,22 +306,55 @@ async function loadLines() {
   }
 }
 
-function beginNewLine() {
-  state.editorRevision += 1;
+function resetEditor(hint) {
   state.selectedId = null;
   state.draft = [];
   elements.form.reset();
   elements.direction.value = "forward";
   elements.formError.textContent = "";
+  elements.name.removeAttribute("aria-invalid");
   elements.editorTitle.textContent = "New detection line";
   elements.editBadge.textContent = "New";
-  elements.formHint.textContent = "Select two points on the image to get started.";
+  elements.formHint.textContent = hint;
   elements.cancel.classList.add("hidden");
+}
+
+function editorHasUnsavedChanges() {
+  if (state.selectedId) {
+    const savedLine = state.lines.find((line) => line.id === state.selectedId);
+    if (!savedLine) return false;
+    return elements.name.value.trim() !== savedLine.name
+      || elements.direction.value !== savedLine.direction
+      || state.draft[0]?.x !== savedLine.start.x
+      || state.draft[0]?.y !== savedLine.start.y
+      || state.draft[1]?.x !== savedLine.end.x
+      || state.draft[1]?.y !== savedLine.end.y;
+  }
+  return state.draft.length > 0
+    || elements.name.value.trim().length > 0
+    || elements.direction.value !== "forward";
+}
+
+function beginNewLine(force = false) {
+  if (
+    !force
+    && editorHasUnsavedChanges()
+    && !window.confirm("Discard your unsaved line changes?")
+  ) return false;
+
+  state.editorRevision += 1;
+  resetEditor("Select two points on the image to get started.");
   refreshStatus(state.loading ? "Loading saved lines" : "Select two points on the image");
   render();
+  return true;
 }
 
 function selectLine(lineId) {
+  if (lineId === state.selectedId) return;
+  if (
+    editorHasUnsavedChanges()
+    && !window.confirm("Discard your unsaved line changes?")
+  ) return;
   const line = state.lines.find((candidate) => candidate.id === lineId);
   if (!line) return;
   state.editorRevision += 1;
@@ -282,6 +363,7 @@ function selectLine(lineId) {
   elements.name.value = line.name;
   elements.direction.value = line.direction;
   elements.formError.textContent = "";
+  elements.name.removeAttribute("aria-invalid");
   elements.editorTitle.textContent = "Edit detection line";
   elements.editBadge.textContent = `#${line.id}`;
   elements.formHint.textContent = "Update the details or drag an endpoint on the image.";
@@ -291,15 +373,21 @@ function selectLine(lineId) {
 }
 
 function setDraftPoint(point) {
-  if (state.selectedId) beginNewLine();
-  if (state.draft.length >= 2) state.draft = [];
+  if (state.selectedId && !beginNewLine()) return;
+  if (state.draft.length === 2) {
+    state.draft[1] = point;
+  } else {
+    state.draft.push(point);
+  }
   state.editorRevision += 1;
-  state.draft.push(point);
-  elements.formError.textContent = "";
-  elements.formHint.textContent = state.draft.length === 1
-    ? "Point 1 marked. Select the end point."
-    : "Both points are marked. Name the line and choose a direction.";
-  refreshStatus(state.draft.length === 1 ? "Select the second point" : "Line ready to save");
+  const pointsReady = updatePointFeedback();
+  if (pointsReady) {
+    elements.formError.textContent = "";
+    elements.formHint.textContent = state.draft.length === 1
+      ? "Point 1 marked. Select the end point."
+      : "Both points are marked. Name the line and choose a direction.";
+    refreshStatus(state.draft.length === 1 ? "Select the second point" : "Line ready to save");
+  }
   render();
 }
 
@@ -308,18 +396,19 @@ function eventHitsLine(event) {
 }
 
 elements.svg.addEventListener("click", (event) => {
+  if (!state.imageReady || state.imageFailed) return;
   if (eventHitsLine(event) || state.dragging?.moved) return;
   setDraftPoint(pointFromEvent(event));
 });
 
 elements.svg.addEventListener("pointermove", (event) => {
   if (!state.dragging) return;
-  const line = state.lines.find((candidate) => candidate.id === state.dragging.id);
-  if (!line) return;
+  if (state.dragging.id !== state.selectedId || state.draft.length !== 2) return;
   state.dragging.moved = true;
-  line[state.dragging.endpoint] = pointFromEvent(event);
-  state.draft = [line.start, line.end].map((point) => ({ ...point }));
+  const endpointIndex = state.dragging.endpoint === "start" ? 0 : 1;
+  state.draft[endpointIndex] = pointFromEvent(event);
   state.editorRevision += 1;
+  updatePointFeedback();
   render();
 });
 
@@ -332,8 +421,13 @@ elements.svg.addEventListener("pointercancel", () => {
 
 elements.name.addEventListener("input", () => {
   state.editorRevision += 1;
-  elements.formError.textContent = "";
-  elements.save.disabled = state.mutationInFlight || !isFormReady();
+  elements.name.removeAttribute("aria-invalid");
+  if (state.draft.length === 2 && !isFormReady()) {
+    showError(POINTS_OVERLAP_ERROR);
+  } else {
+    elements.formError.textContent = "";
+  }
+  elements.save.disabled = state.mutationInFlight || !state.imageReady || !isFormReady();
 });
 elements.direction.addEventListener("change", () => {
   state.editorRevision += 1;
@@ -346,6 +440,7 @@ elements.form.addEventListener("submit", async (event) => {
   const name = elements.name.value.trim();
   if (!name) {
     showError("Enter a name for the line.");
+    elements.name.setAttribute("aria-invalid", "true");
     elements.name.focus();
     return;
   }
@@ -353,8 +448,8 @@ elements.form.addEventListener("submit", async (event) => {
     showError("Select two points on the image.");
     return;
   }
-  if (state.draft[0].x === state.draft[1].x && state.draft[0].y === state.draft[1].y) {
-    showError("The start and end points must be different.");
+  if (!isFormReady()) {
+    showError(POINTS_OVERLAP_ERROR);
     return;
   }
 
@@ -375,11 +470,16 @@ elements.form.addEventListener("submit", async (event) => {
     state.lines = editingId
       ? state.lines.map((line) => line.id === saved.id ? saved : line)
       : [...state.lines, saved];
-    if (state.editorRevision === submittedRevision) {
+    if (!editingId && state.editorRevision === submittedRevision) {
+      state.editorRevision += 1;
+      resetEditor("Line saved. Select two points to draw another line.");
+    } else if (state.editorRevision === submittedRevision) {
       state.selectedId = saved.id;
       state.draft = [saved.start, saved.end].map((point) => ({ ...point }));
       elements.name.value = saved.name;
       elements.direction.value = saved.direction;
+      elements.formError.textContent = "";
+      elements.name.removeAttribute("aria-invalid");
       elements.editorTitle.textContent = "Edit detection line";
       elements.editBadge.textContent = `#${saved.id}`;
       elements.formHint.textContent = "Line saved. Continue editing or select another line.";
@@ -406,7 +506,7 @@ async function deleteLine(line) {
     await api.delete(line.id);
     state.version += 1;
     state.lines = state.lines.filter((candidate) => candidate.id !== line.id);
-    if (state.selectedId === line.id) beginNewLine();
+    if (state.selectedId === line.id) beginNewLine(true);
     refreshStatus("Line deleted");
     showToast("Line deleted successfully");
   } catch (error) {
@@ -418,13 +518,29 @@ async function deleteLine(line) {
   }
 }
 
-document.querySelector("#new-line-button").addEventListener("click", beginNewLine);
-elements.cancel.addEventListener("click", beginNewLine);
+document.querySelector("#new-line-button").addEventListener("click", () => beginNewLine());
+elements.cancel.addEventListener("click", () => beginNewLine(true));
 elements.retryLoad.addEventListener("click", () => {
   state.loading = true;
   render();
   loadLines();
 });
+
+elements.image.addEventListener("load", () => {
+  state.imageReady = true;
+  state.imageFailed = false;
+  render();
+});
+elements.image.addEventListener("error", () => {
+  state.imageReady = false;
+  state.imageFailed = true;
+  refreshStatus("Intersection image unavailable", true);
+  render();
+});
+if (elements.image.complete) {
+  state.imageReady = elements.image.naturalWidth > 0;
+  state.imageFailed = !state.imageReady;
+}
 
 render();
 loadLines();
