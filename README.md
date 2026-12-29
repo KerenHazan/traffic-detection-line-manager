@@ -47,7 +47,8 @@ The tests cover backend CRUD, persistence, validation, the five-second delay, lo
 - `app/schemas.py` — request and response validation.
 - `app/static/api.js` — frontend REST client and API error handling.
 - `app/static/map-view.js` — SVG drawing, endpoint rendering, and map coordinate handling.
-- `app/static/app.js` — frontend state and interaction orchestration.
+- `app/static/line-editor.js` — editor state, draft validation, and form interactions.
+- `app/static/app.js` — application state, API lifecycle, list rendering, and component orchestration.
 - `app/static/` — responsive English interface and replaceable intersection image.
 - `tests/` — backend API/security tests and Playwright frontend tests.
 
